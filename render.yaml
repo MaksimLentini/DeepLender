@@ -1,0 +1,71 @@
+# ============================================================
+#  🔷 DeepLender — Конфигурация для Render.com
+# ============================================================
+
+services:
+  - type: web
+    name: deeplender-chat
+    env: node
+    buildCommand: npm install
+    startCommand: npm start
+    
+    # ============================================================
+    #  ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ
+    #  Вставьте сюда ВАШИ значения из Firebase Console
+    # ============================================================
+    envVars:
+      # --- Настройки сервера ---
+      - key: NODE_ENV
+        value: production
+      
+      - key: PORT
+        value: 3000
+      
+      # --- Firebase Configuration (ВАШИ ДАННЫЕ) ---
+      - key: FIREBASE_API_KEY
+        value: AIzaSyBvX4QSkv8I4Xk5Q6s7p8t9u0i1o2p3q4r5s6t7u8v9w0x1y2z
+      
+      - key: FIREBASE_AUTH_DOMAIN
+        value: deeplender-demo.firebaseapp.com
+      
+      - key: FIREBASE_PROJECT_ID
+        value: deeplender-demo
+      
+      - key: FIREBASE_STORAGE_BUCKET
+        value: deeplender-demo.appspot.com
+      
+      - key: FIREBASE_MESSAGING_SENDER_ID
+        value: 123456789012
+      
+      - key: FIREBASE_APP_ID
+        value: 1:123456789012:web:abcdef1234567890
+      
+      - key: FIREBASE_MEASUREMENT_ID
+        value: G-XXXXXXXXXX
+      
+      # --- Дополнительные настройки безопасности ---
+      - key: SESSION_SECRET
+        value: your-super-secret-session-key-please-change-it
+    
+    # ============================================================
+    #  АВТОМАТИЧЕСКОЕ РАЗВЕРТЫВАНИЕ
+    # ============================================================
+    autoDeploy: true
+    
+    # ============================================================
+    #  ПРОВЕРКА ЗДОРОВЬЯ
+    # ============================================================
+    healthCheckPath: /api/status
+    
+    # ============================================================
+    #  НАСТРОЙКИ РЕСУРСОВ
+    # ============================================================
+    plan: free
+    scaling:
+      min: 1
+      max: 1
+    
+    # ============================================================
+    #  ПОДДЕРЖКА РЕГИОНОВ
+    # ============================================================
+    region: frankfurt  # или oregon, singapore, sydney, tokyo
