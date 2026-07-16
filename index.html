@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DeepLender · чат</title>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+
+  <!-- ПОДКЛЮЧАЕМ ЗАЩИТУ ПЕРВОЙ -->
+  <script src="protection.js" defer></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div id="app">
+    <!-- ШАПКА -->
+    <header class="header">
+      <div class="logo">🔷 DeepLender <span class="badge">beta</span></div>
+      <div id="authSection">
+        <button id="loginBtn" class="btn btn-primary">Войти</button>
+        <button id="logoutBtn" class="btn btn-outline hidden">Выйти</button>
+      </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <div id="mainContent" class="hidden">
+      <div class="main-grid">
+
+        <!-- ЛЕВАЯ КОЛОНКА -->
+        <div class="left-col">
+          <!-- Профиль -->
+          <div class="card profile-card">
+            <img id="bannerImage" class="banner" src="https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?w=600&h=200&fit=crop" alt="banner" />
+            <div class="avatar-wrapper">
+              <img id="avatarImage" class="avatar" src="https://ui-avatars.com/api/?name=User&size=80&background=1a73e8&color=fff" alt="avatar" />
+              <div>
+                <div class="profile-name" id="displayName">Пользователь</div>
+                <div class="profile-status" id="displayStatus">онлайн</div>
+              </div>
+            </div>
+            <div class="profile-actions">
+              <button id="editProfileBtn" class="btn btn-outline">✎ Редактировать</button>
+              <button id="changeBgBtn" class="btn btn-outline">🎨 Фон</button>
+            </div>
+          </div>
+
+          <!-- Панель редактирования -->
+          <div id="editPanel" class="card hidden">
+            <input id="editName" placeholder="Новое имя" />
+            <input id="editStatus" placeholder="Статус" />
+            <input id="editAvatarUrl" placeholder="URL аватарки" />
+            <input id="editBannerUrl" placeholder="URL баннера" />
+            <div class="btn-group">
+              <button id="saveProfileBtn" class="btn btn-primary">Сохранить</button>
+              <button id="cancelEditBtn" class="btn btn-outline">Отмена</button>
+            </div>
+          </div>
+
+          <!-- Группы -->
+          <div class="card">
+            <div class="group-header">
+              <span>💬 Группы</span>
+              <button id="createGroupBtn" class="btn btn-outline small">+ Создать</button>
+            </div>
+            <div id="groupList"></div>
+          </div>
+        </div>
+
+        <!-- ПРАВАЯ КОЛОНКА: ЧАТ -->
+        <div class="right-col">
+          <div class="card chat-card">
+            <div class="chat-header">
+              <span id="currentChatTitle">📨 Общий чат</span>
+              <span class="badge" id="memberCount">0</span>
+            </div>
+            <div id="messageArea" class="message-area"></div>
+            <div class="message-input-area">
+              <input id="messageInput" placeholder="Напишите сообщение..." />
+              <button id="sendMsgBtn" class="btn btn-primary">➤</button>
+            </div>
+          </div>
+          <div class="footer-info">
+            <span>🛡️ защита активна</span>
+            <span id="userUidDisplay">UID: —</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- НЕАВТОРИЗОВАННЫЙ БЛОК -->
+    <div id="unauthBlock" class="auth-card">
+      <h2>🔷 DeepLender</h2>
+      <p>Войдите, чтобы продолжить</p>
+      <div class="auth-form">
+        <input id="emailInput" placeholder="Email" value="demo@deeplender.com" />
+        <input id="passInput" type="password" placeholder="Пароль" value="123456" />
+        <button id="signInBtn" class="btn btn-primary">Войти / Зарегистрироваться</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Подключаем конфиг и логику (после защиты) -->
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
