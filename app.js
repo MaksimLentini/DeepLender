@@ -1,11 +1,34 @@
 // ============================================================
-//  DeepLender — Полная логика (защита вынесена в protection.js)
+//  🔷 DeepLender — Основная логика
 // ============================================================
 
 (function() {
   'use strict';
 
-  // ----- DOM ЭЛЕМЕНТЫ -----
+  // ============================================================
+  //  ПРОВЕРКА: загружен ли Firebase
+  // ============================================================
+
+  console.log('🔷 Загрузка app.js...');
+  console.log('🔷 firebase:', typeof firebase !== 'undefined' ? '✅ загружен' : '❌ не загружен');
+  console.log('🔷 auth:', typeof auth !== 'undefined' ? '✅ доступен' : '❌ не доступен');
+
+  // Если auth не определён — пытаемся получить
+  if (typeof auth === 'undefined') {
+    console.warn('⚠️ Auth не определён, пытаемся получить из window');
+    window.auth = firebase.auth();
+  }
+
+  // Проверяем, что auth доступен
+  if (typeof auth === 'undefined') {
+    console.error('❌ Auth не доступен! Проверьте firebase-config.js');
+    return;
+  }
+
+  // ============================================================
+  //  DOM ЭЛЕМЕНТЫ
+  // ============================================================
+
   const $ = id => document.getElementById(id);
 
   const mainContent = $('mainContent');
@@ -40,7 +63,9 @@
   let currentUser = null;
   let currentGroupId = 'general';
 
-  // ----- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ -----
+  // ============================================================
+  //  ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+  // ============================================================
 
   function showAuthUI(user) {
     if (user) {
@@ -62,6 +87,10 @@
   }
 
   function loadUserProfile(uid) {
+    if (!db) {
+      console.error('❌ Firestore не доступен');
+      return;
+    }
     db.collection('users').doc(uid).get().then(doc => {
       if (doc.exists) {
         const data = doc.data();
@@ -81,10 +110,16 @@
           banner: 'https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?w=600&h=200&fit=crop'
         });
       }
+    }).catch(err => {
+      console.error('❌ Ошибка загрузки профиля:', err);
     });
   }
 
   function saveUserProfile(uid) {
+    if (!db) {
+      console.error('❌ Firestore не доступен');
+      return;
+    }
     const name = editName.value.trim() || 'Пользователь';
     const status = editStatus.value.trim() || 'онлайн';
     const avatar = editAvatarUrl.value.trim() || 'https://ui-avatars.com/api/?name=User&size=80&background=1a73e8&color=fff';
@@ -96,10 +131,16 @@
       avatarImage.src = avatar;
       bannerImage.src = banner;
       editPanel.classList.add('hidden');
+    }).catch(err => {
+      console.error('❌ Ошибка сохранения профиля:', err);
     });
   }
 
   function loadGroups() {
+    if (!db) {
+      console.error('❌ Firestore не доступен');
+      return;
+    }
     db.collection('groups').orderBy('name').get().then(snapshot => {
       let html = '';
       snapshot.forEach(doc => {
@@ -118,10 +159,16 @@
           loadMessages(id);
         });
       });
+    }).catch(err => {
+      console.error('❌ Ошибка загрузки групп:', err);
     });
   }
 
   function loadMessages(groupId) {
+    if (!db) {
+      console.error('❌ Firestore не доступен');
+      return;
+    }
     db.collection('messages')
       .where('groupId', '==', groupId)
       .orderBy('timestamp', 'asc')
@@ -134,11 +181,20 @@
         if (!html) html = '<div style="opacity:0.3; padding:12px;">Нет сообщений</div>';
         messageArea.innerHTML = html;
         messageArea.scrollTop = messageArea.scrollHeight;
+      }, err => {
+        console.error('❌ Ошибка загрузки сообщений:', err);
       });
   }
 
   function sendMessage() {
-    if (!currentUser) return;
+    if (!currentUser) {
+      alert('Вы не авторизованы!');
+      return;
+    }
+    if (!db) {
+      console.error('❌ Firestore не доступен');
+      return;
+    }
     const text = messageInput.value.trim();
     if (!text) return;
     const userName = displayName.textContent || 'User';
@@ -151,21 +207,37 @@
       uid: currentUser.uid
     }).then(() => {
       messageInput.value = '';
+    }).catch(err => {
+      console.error('❌ Ошибка отправки сообщения:', err);
+      alert('Ошибка отправки: ' + err.message);
     });
   }
 
   function createGroup() {
-    if (!currentUser) return;
+    if (!currentUser) {
+      alert('Вы не авторизованы!');
+      return;
+    }
+    if (!db) {
+      console.error('❌ Firestore не доступен');
+      return;
+    }
     const name = prompt('Название группы:');
     if (!name) return;
     db.collection('groups').add({
       name: name,
       members: [currentUser.uid],
+      createdBy: currentUser.uid,
       created: firebase.firestore.FieldValue.serverTimestamp()
-    }).then(() => loadGroups());
+    }).then(() => loadGroups()).catch(err => {
+      console.error('❌ Ошибка создания группы:', err);
+      alert('Ошибка создания группы: ' + err.message);
+    });
   }
 
-  // ----- СЛУШАТЕЛИ АУТЕНТИФИКАЦИИ -----
+  // ============================================================
+  //  СЛУШАТЕЛИ АУТЕНТИФИКАЦИИ
+  // ============================================================
 
   auth.onAuthStateChanged(user => {
     currentUser = user;
@@ -176,10 +248,28 @@
   signInBtn.addEventListener('click', () => {
     const email = emailInput.value.trim();
     const pass = passInput.value.trim();
-    if (!email || !pass) return alert('Введите email и пароль');
-    auth.signInWithEmailAndPassword(email, pass).catch(() => {
-      auth.createUserWithEmailAndPassword(email, pass).catch(err => alert('Ошибка: ' + err.message));
-    });
+    if (!email || !pass) {
+      alert('Введите email и пароль');
+      return;
+    }
+    auth.signInWithEmailAndPassword(email, pass)
+      .then(() => {
+        console.log('✅ Вход выполнен');
+      })
+      .catch(err => {
+        // Если пользователя нет — регистрируем
+        if (err.code === 'auth/user-not-found') {
+          auth.createUserWithEmailAndPassword(email, pass)
+            .then(() => {
+              console.log('✅ Пользователь зарегистрирован');
+            })
+            .catch(regErr => {
+              alert('Ошибка регистрации: ' + regErr.message);
+            });
+        } else {
+          alert('Ошибка входа: ' + err.message);
+        }
+      });
   });
 
   loginBtn.addEventListener('click', () => {
@@ -187,9 +277,13 @@
     mainContent.classList.add('hidden');
   });
 
-  logoutBtn.addEventListener('click', () => auth.signOut());
+  logoutBtn.addEventListener('click', () => {
+    auth.signOut();
+  });
 
-  // ----- РЕДАКТИРОВАНИЕ ПРОФИЛЯ -----
+  // ============================================================
+  //  РЕДАКТИРОВАНИЕ ПРОФИЛЯ
+  // ============================================================
 
   editProfileBtn.addEventListener('click', () => editPanel.classList.toggle('hidden'));
   cancelEditBtn.addEventListener('click', () => editPanel.classList.add('hidden'));
@@ -197,7 +291,9 @@
     if (currentUser) saveUserProfile(currentUser.uid);
   });
 
-  // ----- СМЕНА ФОНА -----
+  // ============================================================
+  //  СМЕНА ФОНА
+  // ============================================================
 
   changeBgBtn.addEventListener('click', () => {
     const r = Math.floor(Math.random() * 255);
@@ -206,20 +302,27 @@
     document.body.style.background = `rgb(${r}, ${g}, ${b})`;
   });
 
-  // ----- ОТПРАВКА СООБЩЕНИЙ -----
+  // ============================================================
+  //  ОТПРАВКА СООБЩЕНИЙ
+  // ============================================================
 
   sendMsgBtn.addEventListener('click', sendMessage);
   messageInput.addEventListener('keydown', e => {
     if (e.key === 'Enter') sendMessage();
   });
 
-  // ----- СОЗДАНИЕ ГРУПП -----
+  // ============================================================
+  //  СОЗДАНИЕ ГРУПП
+  // ============================================================
 
   createGroupBtn.addEventListener('click', createGroup);
 
-  // ----- ДЕМО-ДАННЫЕ (если нет групп) -----
+  // ============================================================
+  //  ДЕМО-ДАННЫЕ (если нет групп)
+  // ============================================================
 
   setTimeout(() => {
+    if (!db) return;
     db.collection('groups').get().then(snap => {
       if (snap.empty) {
         db.collection('groups').add({
@@ -236,5 +339,5 @@
     });
   }, 800);
 
-  console.log('✅ DeepLender запущен (защита активна)');
+  console.log('✅ DeepLender запущен');
 })();
