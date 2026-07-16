@@ -11,17 +11,28 @@
 
   console.log('🔷 Загрузка app.js...');
   console.log('🔷 firebase:', typeof firebase !== 'undefined' ? '✅ загружен' : '❌ не загружен');
-  console.log('🔷 auth:', typeof auth !== 'undefined' ? '✅ доступен' : '❌ не доступен');
+  console.log('🔷 auth (из window):', typeof window.auth !== 'undefined' ? '✅ доступен' : '❌ не доступен');
 
-  // Если auth не определён — пытаемся получить
-  if (typeof auth === 'undefined') {
-    console.warn('⚠️ Auth не определён, пытаемся получить из window');
-    window.auth = firebase.auth();
+  // Если auth не определён — пытаемся получить из window
+  let auth = window.auth;
+  let db = window.db;
+  let storage = window.storage;
+
+  // Если всё ещё нет — пробуем получить из firebase
+  if (typeof auth === 'undefined' && typeof firebase !== 'undefined') {
+    console.warn('⚠️ Auth не определён, получаем из firebase');
+    auth = firebase.auth();
+    db = firebase.firestore();
+    storage = firebase.storage();
+    window.auth = auth;
+    window.db = db;
+    window.storage = storage;
   }
 
   // Проверяем, что auth доступен
   if (typeof auth === 'undefined') {
     console.error('❌ Auth не доступен! Проверьте firebase-config.js');
+    alert('Ошибка: Firebase не инициализирован. Проверьте консоль.');
     return;
   }
 
